@@ -1,0 +1,26 @@
+# ---
+# schema: .sigmaos-component JSON schema
+# ---
+
+[component]
+name = "sigmaos-ports"
+kind = "system_tool"
+version = "0.1.0"
+format = "bash"
+id = "sigmaos-ports"
+license = "GPL-3.0-or-later"
+description = "BSD ports/pkgsrc tree manager — categories, search, info, outdated, status."
+
+[component.metadata]
+category = "sigmaos"
+branch = "main"
+docs = "github-wiki"
+
+[contract]
+provides = ["ports_tree_management"]
+depends_on = []
+
+[maturity]
+status = "Stable"
+test_evidence = "bash -n clean; fixture-tree search/info/categories verified"
+next_milestone = ""

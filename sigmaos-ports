@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# sigmaos-ports — BSD ports/pkgsrc tree manager for SigmaOS.
+# Browse categories, port states, and pkg build info for BSD-derived
+# package trees (FreeBSD ports, pkgsrc, OpenBSD ports).
+# Inspired by `portupgrade`, `pkg search`, and `sysutils/ports-mgmt`.
+#
+# Commands:
+#   sigmaos-ports roots           Show detected ports trees
+#   sigmaos-ports categories      List top-level categories
+#   sigmaos-ports search PATTERN  Search port dir names + DESCR
+#   sigmaos-ports info PORT       Show port metadata (Makefile vars)
+#   sigmaos-ports outdated        Ports with newer versions available
+#   sigmaos-ports status          Per-tree port count + installed pkgs
+#   -h, --help                    Show this help
+#
+# Trees searched: /usr/ports, /usr/pkgsrc, ~/ports, $SIGMAOS_PORTS_TREE.
+# Works read-only; `make install` stays in the ports tree itself.
+# Exit code: 0 ok, 1 usage, 2 no tree found.
+
+set -u
+PROG="sigmaos-ports"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  roots               Detected ports trees
+  categories          Top-level category dirs
+  search PATTERN      Search port names + DESCR files
+  info PORT           Show Makefile metadata for category/name or name
+  outdated            Installed pkgs vs ports tree versions
+  status              Tree stats + installed package count
+  -h, --help          Show this help
+
+PORT accepts "category/name" or just "name" (first match wins).
+EOF
+}
+
+trees() {
+    for d in "${SIGMAOS_PORTS_TREE:-}" /usr/ports /usr/pkgsrc "$HOME/ports" /opt/ports; do
+        [[ -n "$d" && -d "$d" ]] && echo "$d"
+    done
+}
+TREE="$(trees | head -1)"
+
+have_tree() {
+    [[ -n "$TREE" ]] || { echo "$PROG: no ports tree found (set SIGMAOS_PORTS_TREE)" >&2; return 2; }
+}
+
+port_path() { # resolve category/name or name -> path
+    local q="$1"
+    [[ -z "$q" ]] && return 1
+    if [[ -d "$TREE/$q" ]]; then echo "$TREE/$q"; return 0; fi
+    # basename search, depth<=2
+    find "$TREE" -maxdepth 2 -type d -name "$q" 2>/dev/null | head -1
+}
+
+cmd_roots() { trees | sed 's/^/  /'; [[ -z "$(trees)" ]] && echo "  (none — set SIGMAOS_PORTS_TREE)"; }
+
+cmd_categories() {
+    have_tree || return 2
+    find "$TREE" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | xargs -n1 basename | sort | head -40
+}
+
+cmd_search() {
+    have_tree || return 2
+    local pat="${1:-}"
+    [[ -z "$pat" ]] && { echo "Usage: $PROG search PATTERN" >&2; return 1; }
+    find "$TREE" -mindepth 2 -maxdepth 2 -type d -iname "*${pat}*" 2>/dev/null | head -20 | \
+        sed "s|^$TREE/||"
+    echo "-- DESCR matches --"
+    find "$TREE" -mindepth 2 -maxdepth 2 -name DESCR 2>/dev/null | head -400 | \
+        xargs grep -il "$pat" 2>/dev/null | head -10 | sed "s|/DESCR$||; s|^$TREE/||"
+}
+
+cmd_info() {
+    have_tree || return 2
+    local p; p=$(port_path "${1:-}") || { echo "Usage: $PROG info PORT" >&2; return 1; }
+    [[ -z "$p" ]] && { echo "$PROG: port not found: $1" >&2; return 1; }
+    local mk=""
+    for m in Makefile makefile Mk/Makefile; do
+        [[ -f "$p/$m" ]] && mk="$p/$m" && break
+    done
+    echo "Path: ${p#$TREE/}"
+    [[ -f "$p/DESCR" ]] && echo "Descr: $(head -1 "$p/DESCR")"
+    [[ -n "$mk" ]] && {
+        echo "Makefile: ${mk#$TREE/}"
+        grep -E '^(PORTNAME|PORTVERSION|CATEGORIES|MASTER_SITES|MAINTAINER|LICENSE|pkg-descr)' "$mk" 2>/dev/null | head -10 | sed 's/^/  /'
+    }
+}
+
+cmd_outdated() {
+    have_tree || return 2
+    if command -v portupgrade >/dev/null 2>&1; then portupgrade -n | head -20
+    elif command -v pkg_admin >/dev/null 2>&1; then pkg_admin audit -q 2>/dev/null | head -10
+    elif command -v pkgin >/dev/null 2>&1; then pkgin -n upgrade 2>/dev/null | head -20
+    else
+        echo "$PROG: no package tool found (portupgrade/pkg_admin/pkgin)"
+        echo "  ports tree: $TREE"
+    fi
+}
+
+cmd_status() {
+    have_tree || return 2
+    local ports pkgs
+    ports=$(find "$TREE" -mindepth 2 -maxdepth 2 -name DESCR 2>/dev/null | wc -l)
+    echo "Tree:    $TREE"
+    echo "Ports:   $ports"
+    for t in pkg pkg_info portupgrade portmaster synth; do
+        command -v "$t" >/dev/null 2>&1 && echo "Tool:    $t"
+    done
+    command -v pkg_info >/dev/null && pkg_info 2>/dev/null | wc -l | xargs -I{} echo "Installed pkgs: {}"
+}
+
+case "${1:-status}" in
+    roots)      cmd_roots ;;
+    categories) cmd_categories ;;
+    search)     shift; cmd_search "$@" ;;
+    info)       shift; cmd_info "$@" ;;
+    outdated)   cmd_outdated ;;
+    status)     cmd_status ;;
+    -h|--help|help) usage; exit 0 ;;
+    "")         cmd_status ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
