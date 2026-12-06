@@ -9,6 +9,7 @@
 #   sigmaos-ports categories      List top-level categories
 #   sigmaos-ports search PATTERN  Search port dir names + DESCR
 #   sigmaos-ports info PORT       Show port metadata (Makefile vars)
+#   sigmaos-ports deps PORT       Show dependency vars from port Makefile
 #   sigmaos-ports outdated        Ports with newer versions available
 #   sigmaos-ports status          Per-tree port count + installed pkgs
 #   -h, --help                    Show this help
@@ -28,6 +29,7 @@ Usage: $PROG <command> [args]
   categories          Top-level category dirs
   search PATTERN      Search port names + DESCR files
   info PORT           Show Makefile metadata for category/name or name
+  deps PORT           Show DEPENDS/LIB_DEPENDS from port Makefile
   outdated            Installed pkgs vs ports tree versions
   status              Tree stats + installed package count
   -h, --help          Show this help
@@ -76,7 +78,7 @@ cmd_search() {
 cmd_info() {
     have_tree || return 2
     local p; p=$(port_path "${1:-}") || { echo "Usage: $PROG info PORT" >&2; return 1; }
-    [[ -z "$p" ]] && { echo "$PROG: port not found: $1" >&2; return 1; }
+    [[ -z "$p" ]] && { echo "$PROG: port not found: ${1:-}" >&2; return 1; }
     local mk=""
     for m in Makefile makefile Mk/Makefile; do
         [[ -f "$p/$m" ]] && mk="$p/$m" && break
@@ -87,6 +89,20 @@ cmd_info() {
         echo "Makefile: ${mk#$TREE/}"
         grep -E '^(PORTNAME|PORTVERSION|CATEGORIES|MASTER_SITES|MAINTAINER|LICENSE|pkg-descr)' "$mk" 2>/dev/null | head -10 | sed 's/^/  /'
     }
+}
+
+cmd_deps() {
+    have_tree || return 2
+    local p; p=$(port_path "${1:-}") || { echo "Usage: $PROG deps PORT" >&2; return 1; }
+    [[ -n "$p" ]] || { echo "$PROG: port not found: ${1:-}" >&2; return 1; }
+    local mk=""
+    for m in Makefile makefile Mk/Makefile; do
+        [[ -f "$p/$m" ]] && mk="$p/$m" && break
+    done
+    [[ -n "$mk" ]] || { echo "$PROG: no Makefile in ${p#$TREE/}" >&2; return 1; }
+    echo "Deps: ${p#$TREE/}"
+    awk '{ if ($0 ~ /\\$/) { sub(/\\$/,"",$0); printf "%s ", $0; next } print }' "$mk" | \
+        grep -E '^[A-Z_]*DEPENDS' | sed 's/^/  /' || echo "  (none declared)"
 }
 
 cmd_outdated() {
@@ -117,6 +133,7 @@ case "${1:-status}" in
     categories) cmd_categories ;;
     search)     shift; cmd_search "$@" ;;
     info)       shift; cmd_info "$@" ;;
+    deps)       shift; cmd_deps "$@" ;;
     outdated)   cmd_outdated ;;
     status)     cmd_status ;;
     -h|--help|help) usage; exit 0 ;;
