@@ -77,12 +77,28 @@ cmd_search() {
 
 cmd_info() {
     have_tree || return 2
-    local p; p=$(port_path "${1:-}") || { echo "Usage: $PROG info PORT" >&2; return 1; }
+    local json=0 args=()
+    for a in "$@"; do [[ "$a" == --json ]] && json=1 || args+=("$a"); done
+    set -- "${args[@]:-}"
+    local p; p=$(port_path "${1:-}") || { echo "Usage: $PROG info PORT [--json]" >&2; return 1; }
     [[ -z "$p" ]] && { echo "$PROG: port not found: ${1:-}" >&2; return 1; }
     local mk=""
     for m in Makefile makefile Mk/Makefile; do
         [[ -f "$p/$m" ]] && mk="$p/$m" && break
     done
+    if (( json )); then
+        local descr="" portname="" portversion="" categories="" license=""
+        [[ -f "$p/DESCR" ]] && descr="$(head -1 "$p/DESCR")"
+        [[ -n "$mk" ]] && {
+            portname="$(grep -m1 '^PORTNAME' "$mk" | sed 's/.*= *//')"
+            portversion="$(grep -m1 '^PORTVERSION' "$mk" | sed 's/.*= *//')"
+            categories="$(grep -m1 '^CATEGORIES' "$mk" | sed 's/.*= *//')"
+            license="$(grep -m1 '^LICENSE' "$mk" | sed 's/.*= *//')"
+        }
+        python3 -c 'import json,sys; print(json.dumps({"port":sys.argv[1],"descr":sys.argv[2],"portname":sys.argv[3],"version":sys.argv[4],"categories":sys.argv[5],"license":sys.argv[6]}))' \
+            "${p#$TREE/}" "$descr" "$portname" "$portversion" "$categories" "$license"
+        return 0
+    fi
     echo "Path: ${p#$TREE/}"
     [[ -f "$p/DESCR" ]] && echo "Descr: $(head -1 "$p/DESCR")"
     [[ -n "$mk" ]] && {
@@ -93,16 +109,36 @@ cmd_info() {
 
 cmd_deps() {
     have_tree || return 2
-    local p; p=$(port_path "${1:-}") || { echo "Usage: $PROG deps PORT" >&2; return 1; }
+    local json=0 args=()
+    for a in "$@"; do [[ "$a" == --json ]] && json=1 || args+=("$a"); done
+    set -- "${args[@]:-}"
+    local p; p=$(port_path "${1:-}") || { echo "Usage: $PROG deps PORT [--json]" >&2; return 1; }
     [[ -n "$p" ]] || { echo "$PROG: port not found: ${1:-}" >&2; return 1; }
     local mk=""
     for m in Makefile makefile Mk/Makefile; do
         [[ -f "$p/$m" ]] && mk="$p/$m" && break
     done
     [[ -n "$mk" ]] || { echo "$PROG: no Makefile in ${p#$TREE/}" >&2; return 1; }
+    local joined
+    joined=$(awk '{ if ($0 ~ /\\$/) { sub(/\\$/,"",$0); printf "%s ", $0; next } print }' "$mk" | \
+        grep -E '^[A-Z_]*DEPENDS' || true)
+    if (( json )); then
+        python3 - "$joined" "${p#$TREE/}" <<'PY'
+import sys, json, re
+mkdeps = sys.argv[1]
+port = sys.argv[2]
+out = {"port": port}
+for line in mkdeps.splitlines():
+    m = re.match(r'^([A-Z_]*DEPENDS)\s*[+:]?=\s*(.*)$', line.strip())
+    if m:
+        key = m.group(1).lower()
+        out[key] = m.group(2).strip()
+print(json.dumps(out))
+PY
+        return 0
+    fi
     echo "Deps: ${p#$TREE/}"
-    awk '{ if ($0 ~ /\\$/) { sub(/\\$/,"",$0); printf "%s ", $0; next } print }' "$mk" | \
-        grep -E '^[A-Z_]*DEPENDS' | sed 's/^/  /' || echo "  (none declared)"
+    printf '%s\n' "$joined" | sed 's/^/  /' || echo "  (none declared)"
 }
 
 cmd_outdated() {
