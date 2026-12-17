@@ -22,3 +22,7 @@ bash -n sigmaos-ports
 - No hardcoded secrets — env vars or secret manager only.
 - Fail-fast errors; secure defaults. Read-only by default.
 - Component manifest: `COMPONENT.toml`. Interconnect: `tools-sigmaos.sh`.
+
+## Repository Skill
+
+- Read `.agents/skills/sigmaos-bsd-ports-maintenance/SKILL.md` before changing code, tests, manifests, or documentation.
