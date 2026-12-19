@@ -1,6 +1,6 @@
 ---
 name: sigmaos-bsd-ports-maintenance
-description: Maintain SigmaOS-bsd-ports (sigmaos): BSD ports/pkgsrc tree manager — categories, search, info, outdated, status.
+description: "Maintain SigmaOS-bsd-ports (sigmaos): BSD ports/pkgsrc tree manager — categories, search, info, outdated, status."
 ---
 
 # SigmaOS-bsd-ports Maintenance & Parity Skill
