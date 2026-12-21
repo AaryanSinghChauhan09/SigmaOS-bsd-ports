@@ -3,7 +3,7 @@ name = "sigmaos-bsd-ports"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "BSD ports/pkgsrc tree manager â categories, search, info, outdated, status."
+description = "BSD ports/pkgsrc tree manager — categories, search, info, outdated, status."
 [[bin]]
 name = "sigmaos-bsd-ports"
 path = "src/main.rs"
