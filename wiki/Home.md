@@ -4,7 +4,7 @@ BSD ports/pkgsrc tree manager — categories, search, info, outdated, status.
 
 ## Overview
 
-`SigmaOS-bsd-ports` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-bsd-ports` — BSD ports/pkgsrc tree manager — categories, search, info, outdated, status. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, tested code, and SigmaOS identity only.
 
