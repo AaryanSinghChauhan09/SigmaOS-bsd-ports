@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-bsd-ports` code, tests, manifests, or
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 2 |
-| **Provides** | "sigmaports" |
+| **Provides** | "ports_tree_management" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
