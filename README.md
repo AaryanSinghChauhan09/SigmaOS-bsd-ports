@@ -2,8 +2,8 @@
 
 - **Description:** BSD ports/pkgsrc tree manager — categories, search, info, outdated, status.
 - **Kind:** system_tool
-- **Language:** Rust · **Maturity:** Stable
-- **Implementation:** Rust crate — 1 source file(s), ~50 non-empty LOC + shell tool(s): `sigmaos-ports`
+- **Language:** shell · **Maturity:** Stable
+- **Implementation:** shell tool(s): `sigmaos-ports`
 - **Tests:** `tests/` present
 - **Provides:** `ports_tree_management`
 
@@ -31,10 +31,6 @@ bash -n clean; fixture-tree search/info/categories verified
 ## Quick start
 
 ```sh
-(no build recipe — see AGENTS.md)
-```
-
-```sh
 ./sigmaos-ports --help
 ```
 
@@ -46,7 +42,8 @@ bash -n clean; fixture-tree search/info/categories verified
 ## Build & Test
 
 ```sh
-(no build recipe — see AGENTS.md)
+bash -n sigmaos-ports
+./sigmaos-ports
 ```
 
 ## Agent notes
