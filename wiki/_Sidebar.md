@@ -2,6 +2,7 @@
 
 - [Home](Home.md)
 - [bsd-ports_Wiki](bsd-ports_Wiki.md) — SigmaOS-bsd-ports Component Wiki
+- [Development-Plan](Development-Plan.md) — SigmaOS-bsd-ports — Development Plan
 
 ## Fleet
 
