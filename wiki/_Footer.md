@@ -1,0 +1,1 @@
+**SigmaOS-bsd-ports** · [Repository](https://github.com/AaryanSinghChauhan09/SigmaOS-bsd-ports) · [Issues](https://github.com/AaryanSinghChauhan09/SigmaOS-bsd-ports/issues) · [SigmaOS Wiki](https://github.com/AaryanSinghChauhan09/SigmaOS/wiki)
